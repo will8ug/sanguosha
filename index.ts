@@ -1,6 +1,6 @@
 // 三国杀游戏入口文件
-const readline = require('readline');
-const { SanGuoShaGame } = require('./game');
+import * as readline from 'readline';
+import { SanGuoShaGame, Card, Player, CardType } from './game';
 
 // 创建命令行交互接口
 const rl = readline.createInterface({
@@ -9,10 +9,10 @@ const rl = readline.createInterface({
 });
 
 // 游戏实例
-let game;
+let game: SanGuoShaGame;
 
 // 显示欢迎信息
-function showWelcome() {
+function showWelcome(): void {
   console.log('====================================');
   console.log('          极简版三国杀 MVP          ');
   console.log('====================================');
@@ -27,7 +27,7 @@ function showWelcome() {
 }
 
 // 显示手牌
-function showHandCards(player) {
+function showHandCards(player: Player): void {
   console.log(`${player.name}的手牌：`);
   player.handCards.forEach((card, index) => {
     console.log(`${index + 1}. ${card}`);
@@ -36,7 +36,7 @@ function showHandCards(player) {
 }
 
 // 等待用户输入
-function askQuestion(question) {
+function askQuestion(question: string): Promise<string> {
   return new Promise((resolve) => {
     rl.question(question, (answer) => {
       resolve(answer.trim());
@@ -45,7 +45,7 @@ function askQuestion(question) {
 }
 
 // 执行游戏回合
-async function playTurn() {
+async function playTurn(): Promise<boolean> {
   const currentPlayer = game.getCurrentPlayer();
   console.log(`\n=== ${currentPlayer.name} 的回合 ===`);
   
@@ -73,7 +73,7 @@ async function playTurn() {
 }
 
 // 出牌阶段
-async function playCardPhase() {
+async function playCardPhase(): Promise<void> {
   const currentPlayer = game.getCurrentPlayer();
   let canContinue = true;
   
@@ -110,12 +110,12 @@ async function playCardPhase() {
 }
 
 // 处理出杀操作
-async function handleUseKill() {
+async function handleUseKill(): Promise<void> {
   const currentPlayer = game.getCurrentPlayer();
   const opponentPlayer = game.getOpponentPlayer();
   
   // 检查是否有杀
-  const killCards = currentPlayer.handCards.filter(card => card.type === '杀');
+  const killCards = currentPlayer.handCards.filter(card => card.type === 'kill');
   if (killCards.length === 0) {
     console.log('您没有杀可以出！');
     await askQuestion('按回车键继续...');
@@ -125,7 +125,7 @@ async function handleUseKill() {
   // 选择要出的杀
   console.log('请选择要出的杀：');
   currentPlayer.handCards.forEach((card, index) => {
-    if (card.type === '杀') {
+    if (card.type === 'kill') {
       console.log(`${index + 1}. ${card}`);
     }
   });
@@ -140,7 +140,7 @@ async function handleUseKill() {
   }
   
   const card = currentPlayer.handCards[cardIndex];
-  if (card.type !== '杀') {
+  if (!card || card.type !== 'kill') {
     console.log('您选择的不是杀！');
     await askQuestion('按回车键继续...');
     return;
@@ -162,13 +162,13 @@ async function handleUseKill() {
 }
 
 // 处理防御（出闪）
-async function handleDefense() {
+async function handleDefense(): Promise<void> {
   const opponentPlayer = game.getOpponentPlayer();
   
   // 检查对手是否有闪
-  const has闪 = opponentPlayer.handCards.some(card => card.type === '闪');
+  const hasDodge = opponentPlayer.handCards.some(card => card.type === 'dodge');
   
-  if (has闪) {
+  if (hasDodge) {
     console.log(`${opponentPlayer.name}，您受到了杀的攻击，是否出闪？`);
     console.log('1. 出闪');
     console.log('2. 不出闪，承受伤害');
@@ -177,7 +177,7 @@ async function handleDefense() {
     
     if (choice === '1') {
       // 选择出闪
-      await handleUse闪();
+      await handleUseDodge();
     } else {
       // 不出闪，承受伤害
       const damageResult = game.dealDamage();
@@ -194,13 +194,13 @@ async function handleDefense() {
 }
 
 // 处理出闪操作
-async function handleUse闪() {
+async function handleUseDodge(): Promise<void> {
   const opponentPlayer = game.getOpponentPlayer();
   
   // 选择要出的闪
   console.log(`${opponentPlayer.name}，请选择要出的闪：`);
   opponentPlayer.handCards.forEach((card, index) => {
-    if (card.type === '闪') {
+    if (card.type === 'dodge') {
       console.log(`${index + 1}. ${card}`);
     }
   });
@@ -218,7 +218,7 @@ async function handleUse闪() {
   }
   
   const card = opponentPlayer.handCards[cardIndex];
-  if (card.type !== '闪') {
+  if (!card || card.type !== 'dodge') {
     console.log('您选择的不是闪！');
     // 默认不出闪，承受伤害
     const damageResult = game.dealDamage();
@@ -229,15 +229,15 @@ async function handleUse闪() {
   
   // 出闪
   opponentPlayer.playCard(cardIndex); // 从手牌中移除
-  console.log(game.use闪().message);
+  console.log(`${opponentPlayer.name} 出闪躲避了伤害！`);
 }
 
 // 处理使用桃
-async function handleUsePeach() {
+async function handleUsePeach(): Promise<void> {
   const currentPlayer = game.getCurrentPlayer();
   
   // 检查是否有桃
-  const peachCards = currentPlayer.handCards.filter(card => card.type === '桃');
+  const peachCards = currentPlayer.handCards.filter(card => card.type === 'peach');
   if (peachCards.length === 0) {
     console.log('您没有桃可以使用！');
     await askQuestion('按回车键继续...');
@@ -254,7 +254,7 @@ async function handleUsePeach() {
   // 选择要使用的桃
   console.log('请选择要使用的桃：');
   currentPlayer.handCards.forEach((card, index) => {
-    if (card.type === '桃') {
+    if (card.type === 'peach') {
       console.log(`${index + 1}. ${card}`);
     }
   });
@@ -269,7 +269,7 @@ async function handleUsePeach() {
   }
   
   const card = currentPlayer.handCards[cardIndex];
-  if (card.type !== '桃') {
+  if (!card || card.type !== 'peach') {
     console.log('您选择的不是桃！');
     await askQuestion('按回车键继续...');
     return;
@@ -284,13 +284,13 @@ async function handleUsePeach() {
 }
 
 // 弃牌阶段
-async function discardPhase() {
+async function discardPhase(): Promise<void> {
   const currentPlayer = game.getCurrentPlayer();
   const discardResult = game.discardPhase();
   
   console.log(discardResult.message);
   
-  if (discardResult.needDiscard) {
+  if (discardResult.needDiscard && discardResult.excessCards) {
     let discardedCount = 0;
     
     while (discardedCount < discardResult.excessCards) {
@@ -307,9 +307,11 @@ async function discardPhase() {
       
       // 弃牌
       const discardedCard = currentPlayer.discardCard(cardIndex);
-      game.deck.discardCard(discardedCard);
-      console.log(`弃掉了：${discardedCard}`);
-      discardedCount++;
+      if (discardedCard) {
+        game.deck.discardCard(discardedCard);
+        console.log(`弃掉了：${discardedCard}`);
+        discardedCount++;
+      }
     }
   }
   
@@ -318,7 +320,7 @@ async function discardPhase() {
 }
 
 // 游戏主函数
-async function main() {
+async function main(): Promise<void> {
   showWelcome();
   
   // 初始化游戏
@@ -337,7 +339,9 @@ async function main() {
   
   // 游戏结束
   console.log('\n=== 游戏结束 ===');
-  console.log(`获胜者是：${game.winner.name}！`);
+  if (game.winner) {
+    console.log(`获胜者是：${game.winner.name}！`);
+  }
   console.log(`最终状态：`);
   console.log(game.getGameStatus());
   
